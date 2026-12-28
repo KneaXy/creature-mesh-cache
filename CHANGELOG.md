@@ -5,6 +5,7 @@
 - Also speeds up creatures made with Citadel (Alex's Mobs, Ice and Fire) and GeckoLib.
 - Lycanites Mobs is now optional: the mod works with whichever of the three you have.
 - The filter accepts creatures from all these mods, for example `alexsmobs:*`.
+- The license is now the KneaXy Mod License 1.0.
 
 ## 1.2.0
 

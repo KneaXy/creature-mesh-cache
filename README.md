@@ -86,6 +86,10 @@ Open an issue with your Forge version, your mod list and the `logs/latest.log` f
 
 ## License
 
-[MIT](LICENSE). Lycanites Mobs, Citadel and GeckoLib belong to their authors and are not included here.
+KneaXy Mod License 1.0. You can use the mod, read its code, change it for yourself, and include the original file in modpacks with credit. Please ask before sharing a modified version.
+
+The source code is public, but this is **not** an open source license. See [LICENSE](LICENSE). Earlier commits of this repository were published under the MIT License.
+
+Lycanites Mobs, Citadel and GeckoLib belong to their authors and are not included here.
 
 Designed and tested by KneaXy, with code written by AI tools (Claude and Codex).
