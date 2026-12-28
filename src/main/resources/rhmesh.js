@@ -57,7 +57,60 @@ function initializeCoreMod(){
    }
    return c;
  }
+ var citadel="com/github/alexthe666/citadel/client/model/",gecko="software/bernie/geckolib3/";
+ var manager="net/minecraft/client/renderer/entity/EntityRendererManager";
+ // Right after a method reads the list of things to draw, let a hook replace that list.
+ // No jump is added, and the list has the same type.
+ function list(c,method,params,owner,field,type,slots,hook,name,args,label){
+   for(var i=0;i<c.methods.size();i++){
+    var m=c.methods.get(i);
+    if(String(m.name)!==method || String(m.desc)!=="("+params+")V")continue;
+    var all=m.instructions,site=null;
+    for(var j=0;j<all.size();j++){
+      var p=all.get(j);
+      if(p.getOpcode()===O.GETFIELD && String(p.owner)===owner && String(p.name)===field && String(p.desc)===type){
+        if(site!==null)return c;
+        site=p;
+      }
+    }
+    if(site===null)return c;
+    var at=site.getNext();
+    for(var k=0;k<slots.length;k++)all.insertBefore(at,new V(slots[k],k));
+    all.insertBefore(at,new M(O.INVOKESTATIC,hook,name,"("+type+args+params+")"+type,false));
+    m.maxStack=Math.max(m.maxStack,slots.length+2);
+    API.log("INFO","[RHMesh] "+label+" hook ready");
+    return c;
+   }
+   return c;
+ }
+ var A=O.ALOAD,N=O.ILOAD,F=O.FLOAD;
+ function boxes(c){
+   return list(c,"doRender","Lcom/mojang/blaze3d/matrix/MatrixStack$Entry;"+vb+"IIFFFF",citadel+"AdvancedModelBox","field_78804_l",
+     "Lit/unimi/dsi/fastutil/objects/ObjectList;",[A,A,A,N,N,F,F,F,F],"local/rhmesh/CitadelHook","boxes","L"+citadel+"AdvancedModelBox;","Citadel");
+ }
+ function cubes(c){
+   return list(c,"renderCube","L"+gecko+"geo/render/built/GeoCube;Lcom/mojang/blaze3d/matrix/MatrixStack;"+vb+"IIFFFF",gecko+"geo/render/built/GeoCube","quads",
+     "[L"+gecko+"geo/render/built/GeoQuad;",[A,A,A,A,N,N,F,F,F,F],"local/rhmesh/GeckoHook","quads","L"+gecko+"renderers/geo/IGeoRenderer;","GeckoLib");
+ }
+ // Tells the filter which entity is being drawn.
+ function entities(c){
+   for(var i=0;i<c.methods.size();i++){
+    var m=c.methods.get(i);
+    if(String(m.name)!=="func_229084_a_")continue;
+    var all=m.instructions,ends=[];
+    for(var j=0;j<all.size();j++)if(all.get(j).getOpcode()===O.RETURN)ends.push(all.get(j));
+    for(var k=0;k<ends.length;k++)all.insertBefore(ends[k],new M(O.INVOKESTATIC,"local/rhmesh/Creatures","end","()V",false));
+    var first=all.getFirst();
+    all.insertBefore(first,new V(O.ALOAD,1));
+    all.insertBefore(first,new M(O.INVOKESTATIC,"local/rhmesh/Creatures","begin","(Lnet/minecraft/entity/Entity;)V",false));
+    return c;
+   }
+   return c;
+ }
  return {
+  "rhmesh_citadel":{"target":{"type":"CLASS","name":(citadel+"AdvancedModelBox").replace(/\//g,".")},"transformer":boxes},
+  "rhmesh_geckolib":{"target":{"type":"CLASS","name":(gecko+"renderers/geo/IGeoRenderer").replace(/\//g,".")},"transformer":cubes},
+  "rhmesh_entities":{"target":{"type":"CLASS","name":manager.replace(/\//g,".")},"transformer":entities},
   "rhmesh_model":{"target":{"type":"CLASS","name":model.replace(/\//g,".")},"transformer":transform},
   "rhmesh_format":{"target":{"type":"CLASS","name":state.replace(/\//g,".")},"transformer":format}
  };

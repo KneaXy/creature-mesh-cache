@@ -4,11 +4,13 @@ import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
+import net.minecraft.entity.EntityType;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
 
@@ -26,13 +28,13 @@ final class Settings {
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.comment("Changes are applied in game, a few seconds after the file is saved.").push("general");
-        ENABLED = b.comment("Turn the mod on or off. When off, Lycanites Mobs draws its creatures as usual.")
+        ENABLED = b.comment("Turn the mod on or off. When off, creatures are drawn as usual.")
                 .define("enabled", true);
         b.pop().push("filter");
         FILTER_MODE = b.comment("EXCLUDE: speed up every creature except the ones in the list.",
                 "ONLY: speed up only the creatures in the list.").defineEnum("filterMode", FilterMode.EXCLUDE);
-        CREATURES = b.comment("Creatures as mod:mob, for example [\"lycanitesmobs:grue\", \"lycanitesmobs:reaper\"].",
-                "* replaces any text: \"lycanitesmobs:astaroth*\". Creatures from other mods are never changed.")
+        CREATURES = b.comment("Creatures as mod:mob, for example [\"lycanitesmobs:grue\", \"alexsmobs:*\"]. * replaces any text.",
+                "Only creatures made with Lycanites Mobs, Citadel or GeckoLib are changed by this mod.")
                 .defineListAllowEmpty(Collections.singletonList("creatures"), ArrayList::new, o -> o instanceof String);
         b.pop();
         SPEC = b.build();
@@ -44,6 +46,7 @@ final class Settings {
         private final FilterMode mode;
         private final List<String> names;
         private final Pattern[] patterns;
+        private final Map<EntityType<?>, Boolean> answers = new IdentityHashMap<>();
 
         Rules(boolean enabled, FilterMode mode, List<String> names) {
             this.enabled = enabled;
@@ -65,11 +68,28 @@ final class Settings {
             return MOD + (name.endsWith(".obj") ? name.substring(0, name.length() - 4) : name);
         }
 
-        boolean allows(String file) {
+        private boolean listed(String name) {
+            for (Pattern p : patterns) if (p.matcher(name).matches()) return true;
+            return false;
+        }
+
+        /** Null when something else than an entity is drawn. The answer is kept: this is asked for every model part. */
+        boolean allows(EntityType<?> type) {
             if (!enabled) return false;
-            String name = id(file);
-            boolean listed = Arrays.stream(patterns).anyMatch(p -> p.matcher(name).matches());
-            return listed == (mode == FilterMode.ONLY);
+            if (patterns.length == 0) return mode == FilterMode.EXCLUDE;
+            Boolean known = answers.get(type);
+            if (known == null) answers.put(type, known = listed(id(type)) == (mode == FilterMode.ONLY));
+            return known;
+        }
+
+        /** Lycanites Mobs can also be listed by the name of the model file. */
+        boolean allows(EntityType<?> type, String file) {
+            if (!enabled) return false;
+            return (listed(id(type)) || listed(id(file))) == (mode == FilterMode.ONLY);
+        }
+
+        private static String id(EntityType<?> type) {
+            return type == null || type.getRegistryName() == null ? "" : type.getRegistryName().toString();
         }
 
         boolean same(boolean enabled, FilterMode mode, List<String> names) {

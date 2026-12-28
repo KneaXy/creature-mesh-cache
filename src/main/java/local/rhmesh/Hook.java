@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.IVertexBuilder;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormat;
+import net.minecraft.entity.EntityType;
 import net.minecraft.util.math.vector.Matrix3f;
 import net.minecraft.util.math.vector.Matrix4f;
 import net.minecraft.util.math.vector.Vector2f;
@@ -14,7 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * The only class called by Lycanites Mobs. Everything that depends on how its models are stored is in
+ * Called by Lycanites Mobs each time it is about to draw a model part. Everything that depends on how its models are stored is in
  * MeshWriter, so an incompatible version ends up in the catch block below instead of crashing the game.
  */
 public final class Hook {
@@ -26,12 +27,14 @@ public final class Hook {
     private static final class Choice {
         final ObjModel model;
         final Settings.Rules rules;
+        final EntityType<?> entity;
         final boolean allowed;
 
-        Choice(ObjModel model, Settings.Rules rules) {
+        Choice(ObjModel model, Settings.Rules rules, EntityType<?> entity) {
             this.model = model;
             this.rules = rules;
-            allowed = rules.allows(model.filename);
+            this.entity = entity;
+            allowed = rules.allows(entity, model.filename);
         }
     }
 
@@ -42,14 +45,15 @@ public final class Hook {
         if (stopped || !rules.enabled || b == null || b.getClass() != BufferBuilder.class) return b;
         try {
             Choice choice = last;
-            if (choice == null || choice.model != model || choice.rules != rules) last = choice = new Choice(model, rules);
+            EntityType<?> entity = Creatures.current();
+            if (choice == null || choice.model != model || choice.rules != rules || choice.entity != entity)
+                last = choice = new Choice(model, rules, entity);
             if (!choice.allowed) return b;
             return MeshWriter.emit((BufferBuilder) b, model, normal, matrix, light, fade, part, color, scroll) ? null : b;
         } catch (LinkageError | RuntimeException e) {
             // Nothing has been written at this point: the usual drawing can go on.
             stopped = true;
-            LOG.warn("Not compatible with this version of Lycanites Mobs. Creature Mesh Cache is off until the next start, "
-                    + "creatures are drawn as usual.", e);
+            LOG.warn("Not compatible with this version of Lycanites Mobs. Its creatures are drawn as usual until the next start.", e);
             return b;
         }
     }

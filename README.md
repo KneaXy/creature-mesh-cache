@@ -2,29 +2,46 @@
 
 # Creature Mesh Cache
 
-A client-side Forge mod for Minecraft 1.16.5 that makes Lycanites Mobs creatures cheaper to draw. They look exactly the same.
+A client-side Forge mod for Minecraft 1.16.5 that makes creatures from Lycanites Mobs, Citadel and GeckoLib cheaper to draw. They look exactly the same.
+
+## Which creatures?
+It speeds up creatures made with any of these three mods. You need at least one of them:
+
+- **Lycanites Mobs**
+- **Citadel**, used by Alex's Mobs and Ice and Fire
+- **GeckoLib**, used by many mods, such as The Graveyard
+
+Other creatures, including the ones from Minecraft, are not changed.
 
 ## How it works
 
 Lycanites Mobs prepares each model again for every frame. This mod keeps the fixed part (points, texture positions, normals) in memory, calculates each shared point once, and writes the result straight into the game's vertex buffer.
 
-- `rhmesh.js` adds one call at the start of the Lycanites drawing method, using a Forge coremod.
-- `Hook` is the only class called by Lycanites Mobs. It applies the filter and catches any incompatibility.
-- `MeshWriter` does the work. The first time a part is used, it is drawn both ways off screen and every byte is compared. If the buffer or its format is unusual, Lycanites Mobs draws the part as usual.
-- `Settings` uses the standard Forge config.
-- `latest.log` contains `Direct creature drawing is active` when the fast path is used.
+Citadel and GeckoLib create several temporary objects for each point, and pass every value through many small calls. This mod reads the same boxes and writes whole points straight into the buffer. Nothing is stored, so animations and changes always show.
+
+- `rhmesh.js` adds the calls to the hooks, using a Forge coremod.
+- `Hook`, `CitadelHook` and `GeckoHook` are the only classes called by the other mods. They apply the filter and catch any incompatibility, each on its own.
+- `MeshWriter` draws the Lycanites Mobs models, `QuadWriter` the boxes of the two others.
+- `Buffers` compares both ways of drawing, off screen and byte by byte, the first time a model is used. If the buffer or its format is unusual, the creature is drawn as usual.
+- `Creatures` knows which entity is being drawn, for the filter. `Settings` uses the standard Forge config.
+- `latest.log` contains `Direct creature drawing is active` (Lycanites Mobs) or `Direct drawing is active for ... models` when the fast path is used.
 
 ## Results
-Measured on 6 creature models, in a small test game with Lycanites Mobs and Rubidium:
+Measured in small test games, on the processor time only:
 
-- Preparing the models took about **40 ms instead of 220 ms** for the same work.
-- The data sent to the graphics card was **identical** in all 216 comparisons.
+| Creatures | Time saved |
+| --- | --- |
+| Lycanites Mobs, preparing 6 models | about 75% |
+| Alex's Mobs and Ice and Fire, drawing the whole creature | about 15 to 40% |
+| GeckoLib creatures, drawing the whole creature | about 25 to 40% |
 
-This is only one part of drawing a frame, so FPS will not go up by the same amount. You will notice it most when many Lycanites creatures are on screen.
+The data sent to the graphics card was **identical** in every comparison: 216 drawings for Lycanites Mobs, and 129 creatures from the other mods.
+
+This is only one part of drawing a frame, so FPS will not go up by the same amount. You will notice it most when many of these creatures are on screen.
 
 ## Installation
 
-Put the `.jar` in the `mods` folder of your game, with Lycanites Mobs. It needs Minecraft 1.16.5 and Forge 36.2.42. Servers do not need it.
+Put the `.jar` in the `mods` folder of your game, with at least one of the mods listed above. It needs Minecraft 1.16.5 and Forge 36.2.42. Servers do not need it.
 
 ## Settings
 The file is `config/creature-mesh-cache.toml`. Changes are applied **without restarting the game**, a few seconds after the file is saved. You can also use an in-game config screen such as [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) (optional).
@@ -36,26 +53,27 @@ The file is `config/creature-mesh-cache.toml`. Changes are applied **without res
 ```toml
 [filter]
 filterMode = "EXCLUDE"
-creatures = ["lycanitesmobs:grue", "lycanitesmobs:astaroth*"]
+creatures = ["lycanitesmobs:grue", "alexsmobs:*"]
 ```
 
 Modpack authors can ship this file with their own choices. Each player can still change it.
 
 ## Good to know
 
-- Tested with Lycanites Mobs 2.3.3.3. Other versions for Minecraft 1.16.5 are accepted, but have not been tested.
-- Each model is checked against the normal drawing the first time it is used. If something does not match, the mod turns itself off until the next start and creatures are drawn as usual.
-- Only creatures from Lycanites Mobs are changed. Adding `minecraft:zombie` to the list has no effect.
-- Uses a little more memory to store the models.
+- Tested with Lycanites Mobs 2.3.3.3, Citadel 1.8.1 and GeckoLib 3.0.106. Other versions for Minecraft 1.16.5 are accepted, but have not been tested.
+- The new drawing is compared with the normal one the first time a model is used. If something does not match, the mod stops for that library until the next start and creatures are drawn as usual.
+- Some creatures use their own way of drawing. They are left as they are.
+- Works on its own with whichever of these mods you have. None of them is needed to start the game.
+- Uses a little more memory to store the Lycanites Mobs models.
 - OptiFine and shaders have not been tested.
-- Unofficial add-on, not affiliated with Lycanites Mobs. It does not include any of its code or models.
+- Unofficial add-on, not affiliated with these mods. It does not include any of their code or models.
 
 ## Building
 
 The project does not use Gradle. On Windows, with PowerShell 7, a JDK (9 to 25) and Forge 1.16.5-36.2.42 already installed and started once:
 
 ```powershell
-./build.ps1 -Lycanites "path\to\lycanitesmobs-1.16.5-2.3.3.3.jar"
+./build.ps1 -Lycanites "path\to\lycanitesmobs-1.16.5-2.3.3.3.jar" -Citadel "path\to\citadel-1.8.1-1.16.5.jar" -GeckoLib "path\to\geckolib-forge-1.16.5-3.0.106.jar"
 ```
 
 If your game is not in the default CurseForge folder, add `-Libraries "path\to\libraries"`. The file is created in `build`.
@@ -68,6 +86,6 @@ Open an issue with your Forge version, your mod list and the `logs/latest.log` f
 
 ## License
 
-[MIT](LICENSE). Lycanites Mobs belongs to its authors and is not included here.
+[MIT](LICENSE). Lycanites Mobs, Citadel and GeckoLib belong to their authors and are not included here.
 
 Designed and tested by KneaXy, with code written by AI tools (Claude and Codex).
