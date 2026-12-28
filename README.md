@@ -22,10 +22,11 @@ This is only one part of drawing a frame, so FPS will not go up by the same amou
 
 ## Installation
 
-Put the `.jar` in the `mods` folder of your game, with Lycanites Mobs 2.3.3.3. It needs Minecraft 1.16.5 and Forge 36.2.42. Servers do not need it.
+Put the `.jar` in the `mods` folder of your game, with Lycanites Mobs 2.3.3.3 or newer. It needs Minecraft 1.16.5 and Forge 36.2.42. Servers do not need it.
 
 ## Good to know
 
+- Tested with Lycanites Mobs 2.3.3.3. Newer versions are accepted but have not been tested. If their drawing method is no longer recognized, this mod leaves it unchanged.
 - Uses a little more memory to store the models.
 - Does nothing for creatures from other mods.
 - OptiFine and shaders have not been tested.
