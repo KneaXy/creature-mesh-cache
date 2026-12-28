@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[36,37)"
+license="MIT"
+[[mods]]
+modId="rhmesh"
+version="1.1.0"
+displayName="Creature Mesh Cache"
+authors="KneaXy"
+description="Unofficial add-on that makes Lycanites Mobs creatures cheaper to draw. Client side only."
+[[dependencies.rhmesh]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.rhmesh]]
+modId="lycanitesmobs"
+mandatory=true
+versionRange="[1.16.5-2.3.3.3,)"
+ordering="AFTER"
+side="CLIENT"
