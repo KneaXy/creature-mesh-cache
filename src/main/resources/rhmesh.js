@@ -4,7 +4,7 @@ function initializeCoreMod(){
  var M=Java.type("org.objectweb.asm.tree.MethodInsnNode");
  var API=Java.type("net.minecraftforge.coremod.api.ASMAPI");
  var pkg="com/lycanitesmobs/client/",model=pkg+"obj/ObjModel",state=pkg+"renderer/CustomRenderStates";
- var writer="local/rhmesh/MeshWriter", vb="Lcom/mojang/blaze3d/vertex/IVertexBuilder;", vec="Lnet/minecraft/util/math/vector/";
+ var writer="local/rhmesh/Hook", vb="Lcom/mojang/blaze3d/vertex/IVertexBuilder;", vec="Lnet/minecraft/util/math/vector/";
  var fmt="Lnet/minecraft/client/renderer/vertex/VertexFormat;";
  var rest=vec+"Matrix3f;"+vec+"Matrix4f;IIL"+pkg+"obj/ObjPart;"+vec+"Vector4f;"+vec+"Vector2f;";
  function nextOp(p){do{p=p.getNext();}while(p!==null && p.getOpcode()<0);return p===null?-1:p.getOpcode();}

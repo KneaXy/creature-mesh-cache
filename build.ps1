@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $Lycanites = (Resolve-Path -LiteralPath $Lycanites).Path
 Set-Location -LiteralPath $PSScriptRoot
 
-$name = 'Creature-Mesh-Cache-1.1.0-forge-1.16.5.jar'
+$name = 'Creature-Mesh-Cache-1.2.0-forge-1.16.5.jar'
 $asm = Get-ChildItem (Join-Path $Libraries 'org\ow2\asm\asm') -Recurse -Filter 'asm-9*.jar' | Select-Object -Last 1 -ExpandProperty FullName
 if (!$asm) { throw 'ASM 9 not found in the libraries folder' }
 $forge = 'net\minecraftforge\forge\1.16.5-36.2.42\forge-1.16.5-36.2.42'
@@ -19,6 +19,8 @@ $paths = @(
     'com\google\guava\guava\21.0\guava-21.0.jar'
     'org\apache\commons\commons-lang3\3.8.1\commons-lang3-3.8.1.jar'
     'org\apache\logging\log4j\log4j-api\2.15.0\log4j-api-2.15.0.jar'
+    'com\electronwill\night-config\core\3.6.3\core-3.6.3.jar'
+    "$forge.jar"
 ) | ForEach-Object { Join-Path $Libraries $_ }
 $missing = $paths | Where-Object { !(Test-Path -LiteralPath $_) }
 if ($missing) { throw "Missing libraries. Install and start Forge 1.16.5-36.2.42 once, or use -Libraries:`n$($missing -join "`n")" }

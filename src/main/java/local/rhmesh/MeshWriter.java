@@ -2,26 +2,26 @@ package local.rhmesh;
 import java.nio.*;
 import java.util.WeakHashMap;
 import com.lycanitesmobs.client.obj.*;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.vertex.*;
 import net.minecraft.util.math.vector.*;
 
-public final class MeshWriter {
+final class MeshWriter {
     // All cached values are model-space data. No camera, world, player or texture references.
     private static final WeakHashMap<Mesh, Packed> CACHE=new WeakHashMap<>();
     private static final class Packed {
         final Vertex[] vertices;
         final int[] indices;
         final Vector3f[] normals;
-        final float[] data;
+        // One normal per triangle.
+        final float[] faces;
         final float[] points;
         final int[] order;
         Packed(ObjModel model,Mesh mesh){
             vertices=mesh.vertices;
             indices=mesh.indices;
             normals=mesh.normals;
-            data=new float[indices.length*6];
+            faces=new float[indices.length];
             // One entry per distinct vertex: position then texture coordinates.
             order=indices.clone();
             points=new float[vertices.length*5];
@@ -39,28 +39,44 @@ public final class MeshWriter {
                     n=model.getNormal(vertices[indices[i]].getPos(),vertices[indices[i+1]].getPos(),vertices[indices[i+2]].getPos());
                     normals[i]=n;
                 }
-                data[k++]=n.func_195899_a();data[k++]=n.func_195900_b();data[k++]=n.func_195902_c();
-                for(int j=0;j<3;j++){
-                    Vertex v=vertices[indices[i+j]];
-                    Vector3f p=v.getPos(); Vector2f uv=v.getTexCoords();
-                    data[k++]=p.func_195899_a(); data[k++]=p.func_195900_b(); data[k++]=p.func_195902_c();
-                    data[k++]=uv.field_189982_i;data[k++]=uv.field_189983_j;
-                }
+                faces[k++]=n.func_195899_a();faces[k++]=n.func_195900_b();faces[k++]=n.func_195902_c();
             }
         }
     }
-    private static synchronized Packed packed(ObjModel model, Mesh mesh){
+    private static synchronized Packed packed(ObjModel model,ObjPart part,Mesh mesh){
         Packed p=CACHE.get(mesh);
         if(p==null || p.vertices!=mesh.vertices || p.indices!=mesh.indices || p.normals!=mesh.normals){
             p=new Packed(model,mesh);
+            check(model,part,p);
             CACHE.put(mesh,p);
         }
         return p;
     }
-    public static VertexFormat canonical(VertexFormat f){
-        VertexFormat entity=DefaultVertexFormats.field_227849_i_;
-        if(f==null || f==entity || f.getClass()!=VertexFormat.class || entity.getClass()!=VertexFormat.class)return f;
-        return f.func_227894_c_().equals(entity.func_227894_c_()) ? entity : f;
+    // Another class than BufferBuilder: Hook leaves it to the original drawing method.
+    private static final class Reference extends BufferBuilder {Reference(int size){super(size);}}
+    private static BufferBuilder mine,original;
+    // Before a part is used for the first time, draw it both ways, away from the screen, and compare every byte.
+    private static void check(ObjModel model,ObjPart part,Packed p){
+        if(mine==null){
+            mine=new BufferBuilder(65536);original=new Reference(65536);
+            mine.func_181668_a(4,DefaultVertexFormats.field_227849_i_);
+            original.func_181668_a(4,DefaultVertexFormats.field_227849_i_);
+        }
+        mine.field_227824_l_=original.field_227824_l_=0;
+        mine.field_178997_d=original.field_178997_d=0;
+        Matrix4f a=Matrix4f.func_226593_a_(.7f,-1.2f,.9f);
+        a.func_226596_a_(new Quaternion(.31f,-.62f,.4f,false));
+        a.func_226595_a_(Matrix4f.func_226599_b_(-1.5f,.6f,3.8f));
+        Matrix3f n=new Matrix3f(a);
+        Vector4f color=new Vector4f(.3f,.6f,.9f,.7f);
+        Vector2f scroll=new Vector2f(3.5f,17.25f);
+        int light=0x00B00050,fade=3;
+        if(!direct(mine,p,n,a,light,fade,color,scroll))return;
+        model.renderPart(original,n,a,light,fade,part,color,scroll);
+        int bytes=mine.field_227824_l_;
+        boolean same=bytes==original.field_227824_l_ && mine.field_178997_d==original.field_178997_d;
+        for(int i=0;same && i<bytes;i++)same=mine.field_179001_a.get(i)==original.field_179001_a.get(i);
+        if(!same)throw new IllegalStateException("Different result for "+model.filename+", part "+part.getName());
     }
     private static final boolean LITTLE=ByteOrder.nativeOrder()==ByteOrder.LITTLE_ENDIAN;
     private static final class Scratch {int[] points=new int[4096],out=new int[16384];}
@@ -70,7 +86,7 @@ public final class MeshWriter {
     private static boolean toldDirect,toldOriginal;
     private static void tell(boolean ok,BufferBuilder b){
         if(ok)toldDirect=true;else toldOriginal=true;
-        org.apache.logging.log4j.LogManager.getLogger("RHMesh").info(ok?"Direct creature drawing is active":"Unusual buffer, original vertex path kept: "+b.field_179011_q);
+        Hook.LOG.info(ok?"Direct creature drawing is active":"Unusual buffer, drawn by Lycanites Mobs as usual: "+b.field_179011_q);
     }
     // Compared once per format object: position, color, texture, overlay, light, normal, padding.
     private static boolean entityLayout(VertexFormat f){
@@ -112,9 +128,8 @@ public final class MeshWriter {
         float n20=n.field_226103_g_,n21=n.field_226104_h_,n22=n.field_226105_i_;
         int rgba=pack(color.func_195910_a())|pack(color.func_195913_b())<<8|pack(color.func_195914_c())<<16|pack(color.func_195915_d())<<24;
         int overlay=(10-fade)<<16;
-        float[] d=m.data;int[] order=m.order;
-        // "data" holds the normal first, then 15 floats for the three corners.
-        for(int i=0,k=0,o=0;i<corners;k+=18){
+        float[] d=m.faces;int[] order=m.order;
+        for(int i=0,k=0,o=0;i<corners;k+=3){
             float x=d[k],y=d[k+1],z=d[k+2];
             int packed=norm(n00*x+n01*y+n02*z)|norm(n10*x+n11*y+n12*z)<<8|norm(n20*x+n21*y+n22*z)<<16;
             for(int e=i+3;i<e;i++,o+=9){
@@ -136,31 +151,11 @@ public final class MeshWriter {
         b.field_178997_d+=corners;
         return true;
     }
-    // Return the original builder for the original rendering path, null if already emitted.
-    public static IVertexBuilder emit(IVertexBuilder b,ObjModel model,Matrix3f nmat,Matrix4f mat,int light,int fade,ObjPart part,Vector4f color,Vector2f scroll){
-        if(b==null || b.getClass()!=BufferBuilder.class)return b;
+    // True when the part has been written. False leaves it to the original drawing method.
+    static boolean emit(BufferBuilder b,ObjModel model,Matrix3f nmat,Matrix4f mat,int light,int fade,ObjPart part,Vector4f color,Vector2f scroll){
         Mesh mesh=part.mesh;
         if(mesh==null || mesh.indices==null || mesh.vertices==null || mesh.normals==null ||
-           mesh.indices.length%3!=0 || mesh.indices.length>300000 || mesh.normals.length<mesh.indices.length)return b;
-        Packed cached=packed(model,mesh);
-        if(direct((BufferBuilder)b,cached,nmat,mat,light,fade,color,scroll))return null;
-        float[] d=cached.data;
-        BufferBuilder buf=(BufferBuilder)b;
-        float r=color.func_195910_a(), g=color.func_195913_b(), blue=color.func_195914_c(), a=color.func_195915_d();
-        float u=scroll.field_189982_i*0.01f, v=scroll.field_189983_j*0.01f;
-        int overlay=(10-fade)<<16;
-        Vector4f p=new Vector4f();Vector3f n=new Vector3f();
-        for(int k=0;k<d.length;){
-            n.func_195905_a(d[k++],d[k++],d[k++]);
-            n.func_229188_a_(nmat);
-            float nx=n.func_195899_a(),ny=n.func_195900_b(),nz=n.func_195902_c();
-            for(int i=0;i<3;i++){
-                p.func_195911_a(d[k++],d[k++],d[k++],1f);
-                p.func_229372_a_(mat);
-                buf.func_225588_a_(p.func_195910_a(),p.func_195913_b(),p.func_195914_c(),r,g,blue,a,
-                    d[k++]+u,1f-(d[k++]+v),overlay,light,nx,ny,nz);
-            }
-        }
-        return null;
+           mesh.indices.length%3!=0 || mesh.indices.length>300000 || mesh.normals.length<mesh.indices.length)return false;
+        return direct(b,packed(model,part,mesh),nmat,mat,light,fade,color,scroll);
     }
 }
