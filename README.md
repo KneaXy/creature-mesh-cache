@@ -22,7 +22,7 @@ Citadel and GeckoLib create several temporary objects for each point, and pass e
 - `rhmesh.js` adds the calls to the hooks, using a Forge coremod.
 - `Hook`, `CitadelHook` and `GeckoHook` are the only classes called by the other mods. They apply the filter and catch any incompatibility, each on its own.
 - `MeshWriter` draws the Lycanites Mobs models, `QuadWriter` the boxes of the two others.
-- `Buffers` compares both ways of drawing, off screen and byte by byte, the first time a model is used. If the buffer or its format is unusual, the creature is drawn as usual.
+- `Buffers` compares both ways of drawing, off screen and byte by byte, the first time a Lycanites Mobs part, a Citadel model class or a GeckoLib renderer is used. If the buffer or its format is unusual, the creature is drawn as usual.
 - `Creatures` knows which entity is being drawn, for the filter. `Settings` uses the standard Forge config.
 - `latest.log` contains `Direct creature drawing is active` (Lycanites Mobs) or `Direct drawing is active for ... models` when the fast path is used.
 
@@ -61,7 +61,7 @@ Modpack authors can ship this file with their own choices. Each player can still
 ## Good to know
 
 - Tested with Lycanites Mobs 2.3.3.3, Citadel 1.8.1 and GeckoLib 3.0.106. Other versions for Minecraft 1.16.5 are accepted, but have not been tested.
-- The new drawing is compared with the normal one the first time a model is used. If something does not match, the mod stops for that library until the next start and creatures are drawn as usual.
+- The new drawing is compared with the normal one the first time it is used: for every part of a Lycanites Mobs model, and for the first part drawn by each Citadel model class or GeckoLib renderer. Several creatures can share one, such as the Ice and Fire dragons. The other parts use the same code and are not compared one by one, to keep the game fast. If something does not match, that creature, or all creatures of that library, are drawn as usual until the next start.
 - Some creatures use their own way of drawing. They are left as they are.
 - Works on its own with whichever of these mods you have. None of them is needed to start the game.
 - Uses a little more memory to store the Lycanites Mobs models.

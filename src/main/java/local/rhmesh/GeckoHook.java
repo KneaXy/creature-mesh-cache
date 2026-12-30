@@ -18,15 +18,17 @@ public final class GeckoHook {
     private static final GeoQuad[] NONE = {};
     private static final Map<Class<?>, Boolean> CHECKED = new IdentityHashMap<>();
     private static Class<?> lastClass;
-    private static boolean lastResult, stopped, told, toldCustom, testing;
+    private static boolean lastResult, stopped, told, toldCustom, testing, elsewhere;
 
     /** Returns the faces GeckoLib still has to draw: all of them, or none when they have been drawn here. */
     public static GeoQuad[] quads(GeoQuad[] quads, IGeoRenderer<?> renderer, GeoCube cube, MatrixStack stack, IVertexBuilder b,
             int light, int overlay, float red, float green, float blue, float alpha) {
         if (stopped || b == null || quads == null || quads.length == 0) return quads;
-        if (testing && b == Buffers.original) {
+        if (testing) {
             // GeckoLib has just moved to the cube: use the same position for the comparison.
-            Writer.draw(Buffers.mine, quads, cube, stack.func_227866_c_(), light, overlay, red, green, blue, alpha);
+            // A renderer that draws somewhere else is not compared, so it stays as it is.
+            if (b == Buffers.original) Writer.draw(Buffers.mine, quads, cube, stack.func_227866_c_(), light, overlay, red, green, blue, alpha);
+            else elsewhere = true;
             return quads;
         }
         if (b.getClass() != BufferBuilder.class || !Settings.rules.allows(Creatures.current())
@@ -59,13 +61,14 @@ public final class GeckoHook {
                 Buffers.prepare();
                 stack.func_227860_a_();
                 testing = true;
+                elsewhere = false;
                 try {
                     renderer.renderCube(cube, stack, Buffers.original, light, overlay, red, green, blue, alpha);
                 } finally {
                     testing = false;
                     stack.func_227865_b_();
                 }
-                result = Buffers.same();
+                result = !elsewhere && Buffers.same();
             }
             CHECKED.put(type, result);
             if (!result && !toldCustom) {

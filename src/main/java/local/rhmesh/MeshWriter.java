@@ -115,6 +115,7 @@ final class MeshWriter {
         Mesh mesh=part.mesh;
         if(mesh==null || mesh.indices==null || mesh.vertices==null || mesh.normals==null ||
            mesh.indices.length%3!=0 || mesh.indices.length>300000 || mesh.normals.length<mesh.indices.length)return false;
+        if(!Buffers.ready(b))return false; // before the comparison, which needs the usual format too
         return direct(b,packed(model,part,mesh),nmat,mat,light,fade,color,scroll);
     }
 }

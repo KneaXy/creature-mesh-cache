@@ -2,7 +2,9 @@ package local.rhmesh;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import com.electronwill.nightconfig.core.file.FileWatcher;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -107,6 +109,12 @@ final class Settings {
         if (!(data instanceof CommentedFileConfig)) return;
         file = (CommentedFileConfig) data;
         loaded = seen = stamp(file.getFile());
+        try {
+            // The file is read below instead: Forge could read it half-written and put the default values back.
+            FileWatcher.defaultInstance().setWatch(file.getNioPath(), () -> { });
+        } catch (IOException e) {
+            Hook.LOG.warn("Could not stop Forge from watching the settings file", e);
+        }
     }
 
     private static long stamp(File f) {

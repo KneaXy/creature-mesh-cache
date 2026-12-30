@@ -3,7 +3,7 @@ loaderVersion="[36,37)"
 license="KneaXy Mod License 1.0 (LICENSE_rhmesh.txt)"
 [[mods]]
 modId="rhmesh"
-version="1.3.0"
+version="1.3.1"
 displayName="Creature Mesh Cache"
 authors="KneaXy"
 description="Unofficial add-on that makes Lycanites Mobs, Citadel and GeckoLib creatures cheaper to draw. Client side only."

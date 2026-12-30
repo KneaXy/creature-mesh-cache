@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $Lycanites, $Citadel, $GeckoLib = $Lycanites, $Citadel, $GeckoLib | ForEach-Object { (Resolve-Path -LiteralPath $_).Path }
 Set-Location -LiteralPath $PSScriptRoot
 
-$name = 'Creature-Mesh-Cache-1.3.0-forge-1.16.5.jar'
+$name = 'Creature-Mesh-Cache-1.3.1-forge-1.16.5.jar'
 $asm = Get-ChildItem (Join-Path $Libraries 'org\ow2\asm\asm') -Recurse -Filter 'asm-9*.jar' | Select-Object -Last 1 -ExpandProperty FullName
 if (!$asm) { throw 'ASM 9 not found in the libraries folder' }
 $forge = 'net\minecraftforge\forge\1.16.5-36.2.42\forge-1.16.5-36.2.42'

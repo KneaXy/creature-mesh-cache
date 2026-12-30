@@ -24,7 +24,7 @@ final class Buffers {
 
     /** Empties the two test buffers. */
     static void prepare() {
-        if (mine == null) {
+        if (mine == null || !entityLayout(mine.field_179011_q)) {
             mine = new BufferBuilder(65536);
             original = new Reference(65536);
             mine.func_181668_a(7, DefaultVertexFormats.field_227849_i_);
@@ -53,8 +53,9 @@ final class Buffers {
     }
 
     // Compared once per format object: position, color, texture, overlay, light, normal, padding.
+    // The size is checked every time: shader packs can make the same format object bigger during the game.
     private static boolean entityLayout(VertexFormat f) {
-        if (f == null) return false;
+        if (f == null || f.func_177338_f() != SIZE * 4) return false;
         if (f == DefaultVertexFormats.field_227849_i_ || f == known) return true;
         if (!f.func_227894_c_().equals(DefaultVertexFormats.field_227849_i_.func_227894_c_())) return false;
         known = f;

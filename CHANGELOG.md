@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- Fixed: creatures could be garbled if the drawing format changed during the game, as shader packs can do.
+- Fixed: a settings file edited during the game could be replaced by the default values.
+- Safer first comparison for GeckoLib creatures that draw parts in their own way.
+
 ## 1.3.0
 
 - Also speeds up creatures made with Citadel (Alex's Mobs, Ice and Fire) and GeckoLib.
